@@ -1,5 +1,7 @@
 
 const User = require("../models/User");
+const Message = require("../models/Message");
+const mongoose = require("mongoose");
 
 // GET ALL USERS
 const getAllUsers = async (req, res) => {
@@ -8,15 +10,15 @@ const getAllUsers = async (req, res) => {
       .select("-password")
       .sort({ createdAt: -1 });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       totalUsers: users.length,
       users,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to fetch users",
     });
   }
 };
@@ -24,7 +26,16 @@ const getAllUsers = async (req, res) => {
 // GET SINGLE USER
 const getUserById = async (req, res) => {
   try {
-    const user = await User.findById(req.params.id).select("-password");
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid user ID",
+      });
+    }
+
+    const user = await User.findById(id).select("-password");
 
     if (!user) {
       return res.status(404).json({
@@ -33,14 +44,14 @@ const getUserById = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       user,
     });
   } catch (error) {
-    res.status(400).json({
+    return res.status(500).json({
       success: false,
-      message: "Invalid user ID",
+      message: "Failed to fetch user",
     });
   }
 };
@@ -48,9 +59,25 @@ const getUserById = async (req, res) => {
 // UPDATE USER
 const updateUser = async (req, res) => {
   try {
+    const { id } = req.params;
     const { name, email, role } = req.body;
 
-    const user = await User.findById(req.params.id);
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid user ID",
+      });
+    }
+
+    // Only admins can update user roles
+    if (role !== undefined && req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Only admins can change user roles",
+      });
+    }
+
+    const user = await User.findById(id);
 
     if (!user) {
       return res.status(404).json({
@@ -59,9 +86,11 @@ const updateUser = async (req, res) => {
       });
     }
 
-    if (email) {
+    if (email !== undefined) {
+      const normalizedEmail = email.toLowerCase().trim();
+
       const existingUser = await User.findOne({
-        email: email.toLowerCase().trim(),
+        email: normalizedEmail,
         _id: { $ne: user._id },
       });
 
@@ -72,12 +101,13 @@ const updateUser = async (req, res) => {
         });
       }
 
-      user.email = email.toLowerCase().trim();
+      user.email = normalizedEmail;
     }
 
-    if (name !== undefined) user.name = name;
+    if (name !== undefined) {
+      user.name = name.trim();
+    }
 
-    // Only admins can change roles.
     if (role !== undefined) {
       if (!["user", "admin"].includes(role)) {
         return res.status(400).json({
@@ -91,7 +121,7 @@ const updateUser = async (req, res) => {
 
     await user.save();
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "User updated successfully",
       user: {
@@ -102,9 +132,9 @@ const updateUser = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(400).json({
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to update user",
     });
   }
 };
@@ -112,7 +142,16 @@ const updateUser = async (req, res) => {
 // DELETE USER
 const deleteUser = async (req, res) => {
   try {
-    const user = await User.findByIdAndDelete(req.params.id);
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid user ID",
+      });
+    }
+
+    const user = await User.findById(id);
 
     if (!user) {
       return res.status(404).json({
@@ -121,18 +160,17 @@ const deleteUser = async (req, res) => {
       });
     }
 
-    await require("../models/Message").deleteMany({
-      sender: user._id,
-    });
+    await Message.deleteMany({ sender: user._id });
+    await User.findByIdAndDelete(id);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "User and their messages deleted successfully",
     });
   } catch (error) {
-    res.status(400).json({
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to delete user",
     });
   }
 };
@@ -142,14 +180,14 @@ const getTotalUsers = async (req, res) => {
   try {
     const totalUsers = await User.countDocuments();
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       totalUsers,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to count users",
     });
   }
 };

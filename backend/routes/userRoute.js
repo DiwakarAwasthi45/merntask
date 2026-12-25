@@ -10,16 +10,19 @@ const {
   getTotalUsers,
 } = require("../controllers/userController");
 
-const {
-  protect,
-  adminOnly,
-} = require("../middleware/authMiddleware");
+const { protect, authorize } = require("../middleware/authMiddleware");
 
-// Admin-only routes
-router.get("/", protect, adminOnly, getAllUsers);
-router.get("/count", protect, adminOnly, getTotalUsers);
-router.get("/:id", protect, adminOnly, getUserById);
-router.put("/:id", protect, adminOnly, updateUser);
-router.delete("/:id", protect, adminOnly, deleteUser);
+// Both USER and ADMIN can view users
+router.get("/", protect, getAllUsers);
+
+// Both USER and ADMIN can view user count
+router.get("/count", protect, getTotalUsers);
+
+// Both USER and ADMIN can view a user
+router.get("/:id", protect, getUserById);
+
+// Only ADMIN can update or delete users
+router.put("/:id", protect, authorize("admin"), updateUser);
+router.delete("/:id", protect, authorize("admin"), deleteUser);
 
 module.exports = router;
