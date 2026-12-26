@@ -5,28 +5,18 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Chat from "./pages/Chat";
 
-import ProtectedRoute from "./components/ProtectedRoute";
-import PublicRoute from "./components/PublicRoute";
-
 function App() {
   return (
     <Routes>
-      {/* Public routes */}
-      <Route element={<PublicRoute />}>
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-      </Route>
+      <Route path="/" element={<Navigate to="/login" replace />} />
 
-      {/* Protected routes */}
-      <Route element={<ProtectedRoute />}>
-        <Route path="/chat" element={<Chat />} />
-      </Route>
+      <Route path="/login" element={<Login />} />
 
-      {/* Default route */}
-      <Route path="/" element={<Navigate to="/chat" replace />} />
+      <Route path="/register" element={<Register />} />
 
-      {/* Unknown routes */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/chat" element={<Chat />} />
+
+      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
 }

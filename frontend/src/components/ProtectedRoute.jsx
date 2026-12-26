@@ -1,4 +1,3 @@
-
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
@@ -8,7 +7,9 @@ const ProtectedRoute = () => {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-blue-600">Checking authentication...</p>
+        <p className="text-blue-600">
+          Checking authentication...
+        </p>
       </div>
     );
   }
